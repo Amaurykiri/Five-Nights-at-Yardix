@@ -11,14 +11,27 @@
 
     <section id="bureau" class="screen">
       <div class="bureau-view" id="bureau-view">
-        <img id="bureau-image" src="assets/backgrounds/bureau.png" alt="Bureau du gardien">
-        <div class="door door-left" id="door-left"></div>
-        <div class="door door-right" id="door-right"></div>
-        <button class="door-zone zone-left" id="zone-left" aria-label="Ouvrir/fermer la porte gauche"></button>
-        <button class="door-zone zone-right" id="zone-right" aria-label="Ouvrir/fermer la porte droite"></button>
+        <div class="bureau-world" id="bureau-world">
+          <div class="world-side">
+            <div class="porte" id="porte-left" title="Porte gauche — cliquer pour fermer/ouvrir">
+              <div class="porte-barre"></div>
+            </div>
+            <div class="porte-fermee" id="fermeture-left"></div>
+          </div>
+          <div class="world-center">
+            <img src="assets/backgrounds/bureau.png" alt="Bureau du gardien">
+          </div>
+          <div class="world-side">
+            <div class="porte" id="porte-right" title="Porte droite — cliquer pour fermer/ouvrir">
+              <div class="porte-barre"></div>
+            </div>
+            <div class="porte-fermee" id="fermeture-right"></div>
+          </div>
+        </div>
+        <div class="screen-vignette"></div>
         <div class="bureau-label">BUREAU — Collège Yardix</div>
-        <div class="door-hint hint-left">PORTE GAUCHE</div>
-        <div class="door-hint hint-right">PORTE DROITE</div>
+        <div class="edge-hint edge-left">&#9664; PORTE GAUCHE</div>
+        <div class="edge-hint edge-right">PORTE DROITE &#9654;</div>
       </div>
       <div class="bureau-controls">
         <button id="btn-camera" class="btn btn-big">CAMERA</button>
@@ -26,26 +39,40 @@
     </section>
 
     <section id="camera" class="screen">
-      <div class="monitor">
-        <div class="monitor-header">
-          <span id="cam-label">CAM 01</span>
-          <span id="cam-name">Cinéma</span>
-        </div>
-        <div class="monitor-screen">
-          <img id="cam-image" src="" alt="Vue caméra">
-          <div class="scanlines"></div>
-          <div class="cam-overlay">
-            <span id="cam-overlay-label">CAM 01 — Cinéma</span>
+      <div class="fnaf-frame">
+        <div class="fnaf-topbar">
+          <span class="rec"><span class="rec-dot"></span>REC</span>
+          <div class="fnaf-clock">
+            <div id="clock-time">12 AM</div>
+            <div id="clock-night">Night 1</div>
           </div>
         </div>
-      </div>
-      <div class="camera-bottom">
-        <div class="monitor-controls">
+        <div class="fnaf-main">
+          <div class="monitor">
+            <div class="monitor-screen">
+              <img id="cam-image" src="" alt="Vue caméra">
+              <div class="scanlines"></div>
+              <div class="cam-overlay">
+                <span id="cam-overlay-label">CAM 1 — Cinéma</span>
+              </div>
+            </div>
+            <div class="power-panel">
+              <div class="power-line">Power left: <span id="power-value">100</span>%</div>
+              <div class="usage-line">Usage: <span class="usage-bars" id="usage-bars"></span></div>
+            </div>
+          </div>
+          <div class="map-panel">
+            <div class="map-title">COLLEGE YARDIX — CAMÉRAS</div>
+            <div class="map" id="map">
+              <svg class="map-lines" id="map-lines"></svg>
+            </div>
+          </div>
+        </div>
+        <div class="fnaf-bottom">
           <button id="btn-quit" class="btn btn-quit">QUIT</button>
           <button id="btn-prev" class="btn">&#9664; PREV</button>
           <button id="btn-next" class="btn">NEXT &#9654;</button>
         </div>
-        <div class="cam-grid" id="cam-grid"></div>
       </div>
     </section>
 
