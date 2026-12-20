@@ -9,10 +9,12 @@ const CAMERAS = [
   { name: 'Portail collège', image: 'assets/backgrounds/portail.png' },
 ];
 
-const screens = {
-  bureau: document.getElementById('bureau'),
-  camera: document.getElementById('camera'),
-};
+const bureauScreen = document.getElementById('bureau');
+const cameraScreen = document.getElementById('camera');
+const bureauView = document.getElementById('bureau-view');
+const bureauImage = document.getElementById('bureau-image');
+const doorLeft = document.getElementById('door-left');
+const doorRight = document.getElementById('door-right');
 
 const camImage = document.getElementById('cam-image');
 const camLabel = document.getElementById('cam-label');
@@ -21,14 +23,23 @@ const camOverlayLabel = document.getElementById('cam-overlay-label');
 const camGrid = document.getElementById('cam-grid');
 
 let currentCam = 0;
+let onCameraScreen = false;
 
 function pad(num) {
   return String(num).padStart(2, '0');
 }
 
-function showScreen(name) {
-  Object.values(screens).forEach((s) => s.classList.remove('active'));
-  screens[name].classList.add('active');
+function showCameraScreen() {
+  onCameraScreen = true;
+  bureauScreen.classList.add('leave-up');
+  cameraScreen.classList.add('enter');
+  showCamera(currentCam);
+}
+
+function showBureauScreen() {
+  onCameraScreen = false;
+  cameraScreen.classList.remove('enter');
+  bureauScreen.classList.remove('leave-up');
 }
 
 function showCamera(index) {
@@ -59,28 +70,31 @@ function updateGridSelection() {
   });
 }
 
-document.getElementById('btn-camera').addEventListener('click', () => {
-  showScreen('camera');
-  showCamera(currentCam);
+function toggleDoor(door) {
+  door.classList.toggle('closed');
+}
+
+bureauView.addEventListener('mousemove', (e) => {
+  if (onCameraScreen) return;
+  const rect = bureauView.getBoundingClientRect();
+  const x = (e.clientX - rect.left) / rect.width - 0.5;
+  const y = (e.clientY - rect.top) / rect.height - 0.5;
+  bureauImage.style.transform = `translate(${x * -28}px, ${y * -18}px)`;
 });
 
-document.getElementById('btn-quit').addEventListener('click', () => {
-  showScreen('bureau');
-});
+document.getElementById('zone-left').addEventListener('click', () => toggleDoor(doorLeft));
+document.getElementById('zone-right').addEventListener('click', () => toggleDoor(doorRight));
 
-document.getElementById('btn-prev').addEventListener('click', () => {
-  showCamera(currentCam - 1);
-});
-
-document.getElementById('btn-next').addEventListener('click', () => {
-  showCamera(currentCam + 1);
-});
+document.getElementById('btn-camera').addEventListener('click', showCameraScreen);
+document.getElementById('btn-quit').addEventListener('click', showBureauScreen);
+document.getElementById('btn-prev').addEventListener('click', () => showCamera(currentCam - 1));
+document.getElementById('btn-next').addEventListener('click', () => showCamera(currentCam + 1));
 
 document.addEventListener('keydown', (e) => {
-  if (!screens.camera.classList.contains('active')) return;
+  if (!onCameraScreen) return;
   if (e.key === 'ArrowLeft') showCamera(currentCam - 1);
   if (e.key === 'ArrowRight') showCamera(currentCam + 1);
-  if (e.key === 'Escape') showScreen('bureau');
+  if (e.key === 'Escape') showBureauScreen();
 });
 
 CAMERAS.forEach((cam) => {
@@ -89,4 +103,3 @@ CAMERAS.forEach((cam) => {
 });
 
 buildGrid();
-showScreen('bureau');

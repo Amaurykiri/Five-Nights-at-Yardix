@@ -9,12 +9,19 @@
 <body>
   <div id="game">
 
-    <section id="bureau" class="screen active">
-      <div class="bureau-content">
-        <h1 class="game-title">FIVE NIGHTS<br>AT YARDIX</h1>
-        <p class="bureau-subtitle">Collège Yardix — Service de nuit</p>
+    <section id="bureau" class="screen">
+      <div class="bureau-view" id="bureau-view">
+        <img id="bureau-image" src="assets/backgrounds/bureau.png" alt="Bureau du gardien">
+        <div class="door door-left" id="door-left"></div>
+        <div class="door door-right" id="door-right"></div>
+        <button class="door-zone zone-left" id="zone-left" aria-label="Ouvrir/fermer la porte gauche"></button>
+        <button class="door-zone zone-right" id="zone-right" aria-label="Ouvrir/fermer la porte droite"></button>
+        <div class="bureau-label">BUREAU — Collège Yardix</div>
+        <div class="door-hint hint-left">PORTE GAUCHE</div>
+        <div class="door-hint hint-right">PORTE DROITE</div>
+      </div>
+      <div class="bureau-controls">
         <button id="btn-camera" class="btn btn-big">CAMERA</button>
-        <p class="bureau-hint">Surveillez les salles du collège via les caméras.</p>
       </div>
     </section>
 
@@ -31,13 +38,15 @@
             <span id="cam-overlay-label">CAM 01 — Cinéma</span>
           </div>
         </div>
+      </div>
+      <div class="camera-bottom">
         <div class="monitor-controls">
-          <button id="btn-prev" class="btn">&#9664; PREV</button>
           <button id="btn-quit" class="btn btn-quit">QUIT</button>
+          <button id="btn-prev" class="btn">&#9664; PREV</button>
           <button id="btn-next" class="btn">NEXT &#9654;</button>
         </div>
+        <div class="cam-grid" id="cam-grid"></div>
       </div>
-      <div class="cam-grid" id="cam-grid"></div>
     </section>
 
   </div>
