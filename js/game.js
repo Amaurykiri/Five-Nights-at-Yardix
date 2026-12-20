@@ -78,6 +78,7 @@ const overlay = $('overlay');
 const overlayTitle = $('overlay-title');
 const overlaySub = $('overlay-sub');
 const overlayBtn = $('overlay-btn');
+const muteFlag = $('mute-flag');
 
 const SIDES = ['left', 'right'];
 const doorEl = {};
@@ -109,6 +110,216 @@ const state = {
   powerOut: false,
   blackoutMs: 0,
 };
+
+/* =====================================================
+   SONS
+   Les fichiers vont dans assets/sounds/ (voir LISEZ-MOI.md là-bas).
+   Si un fichier manque, un son synthétique le remplace automatiquement.
+   ===================================================== */
+
+const SOUND_CFG = {
+  ambiance: { loop: true, volume: 0.4 },  // ventilateur du bureau (boucle)
+  lumiere:  { loop: true, volume: 0.5 },  // bourdonnement tant qu'on maintient le bouton (boucle)
+  porte:    { volume: 0.9 },              // claquement de porte
+  moniteur: { volume: 0.7 },              // ouverture / fermeture des caméras
+  camera:   { volume: 0.5 },              // changement de caméra
+  panne:    { volume: 0.9 },              // panne de courant
+  cloche:   { volume: 0.9 },              // 6 AM
+  gameover: { volume: 0.9 },              // game over
+};
+
+let muted = false;
+const audioEls = {};
+Object.entries(SOUND_CFG).forEach(([name, cfg]) => {
+  const a = new Audio();
+  a.preload = 'auto';
+  a.loop = !!cfg.loop;
+  a.volume = cfg.volume;
+  a.addEventListener('error', () => { a.dataset.missing = '1'; });
+  a.src = `assets/sounds/${name}.mp3`;
+  audioEls[name] = a;
+});
+
+/* ---------- Sons de secours générés dans le navigateur ---------- */
+
+let actx = null;
+let noiseBuf = null;
+
+function audioCtx() {
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) actx = new AC();
+  }
+  if (actx && actx.state === 'suspended') actx.resume();
+  return actx;
+}
+
+function noiseBuffer(c) {
+  if (!noiseBuf) {
+    noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return noiseBuf;
+}
+
+function tone({ type = 'sine', from, to = from, dur = 0.2, gain = 0.3, delay = 0 }) {
+  const c = audioCtx();
+  if (!c) return;
+  const t = c.currentTime + delay;
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(1, to), t + dur);
+  g.gain.setValueAtTime(gain, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(c.destination);
+  o.start(t);
+  o.stop(t + dur + 0.05);
+}
+
+function noiseHit({ dur = 0.2, gain = 0.3, freq = 1000, filter = 'lowpass', delay = 0 }) {
+  const c = audioCtx();
+  if (!c) return;
+  const t = c.currentTime + delay;
+  const src = c.createBufferSource();
+  src.buffer = noiseBuffer(c);
+  const f = c.createBiquadFilter();
+  f.type = filter;
+  f.frequency.value = freq;
+  const g = c.createGain();
+  g.gain.setValueAtTime(gain, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f).connect(g).connect(c.destination);
+  src.start(t);
+  src.stop(t + dur + 0.05);
+}
+
+const SYNTH = {
+  porte() {
+    tone({ from: 130, to: 35, dur: 0.3, gain: 0.7 });
+    noiseHit({ dur: 0.22, gain: 0.5, freq: 500 });
+  },
+  moniteur() {
+    tone({ type: 'square', from: 300, to: 600, dur: 0.08, gain: 0.07 });
+    tone({ type: 'square', from: 600, to: 300, dur: 0.08, gain: 0.07, delay: 0.08 });
+  },
+  camera() {
+    noiseHit({ dur: 0.12, gain: 0.18, freq: 2500, filter: 'highpass' });
+    tone({ type: 'square', from: 1000, dur: 0.05, gain: 0.05 });
+  },
+  panne() {
+    tone({ type: 'sawtooth', from: 220, to: 30, dur: 1.4, gain: 0.25 });
+    noiseHit({ dur: 1.0, gain: 0.25, freq: 300 });
+  },
+  cloche() {
+    for (let i = 0; i < 3; i++) {
+      tone({ from: 880, dur: 1.6, gain: 0.22, delay: i * 1.0 });
+      tone({ from: 1320, dur: 1.2, gain: 0.12, delay: i * 1.0 });
+    }
+  },
+  gameover() {
+    tone({ type: 'sawtooth', from: 70, to: 40, dur: 1.3, gain: 0.3 });
+    noiseHit({ dur: 1.2, gain: 0.5, freq: 400 });
+  },
+};
+
+// Les boucles renvoient une fonction qui les arrête
+const SYNTH_LOOPS = {
+  ambiance(c) {
+    const src = c.createBufferSource();
+    src.buffer = noiseBuffer(c);
+    src.loop = true;
+    const f = c.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = 220;
+    const g = c.createGain();
+    g.gain.value = 0.35;
+    src.connect(f).connect(g).connect(c.destination);
+    src.start();
+    return () => {
+      g.gain.setTargetAtTime(0, c.currentTime, 0.05);
+      src.stop(c.currentTime + 0.4);
+    };
+  },
+  lumiere(c) {
+    const g = c.createGain();
+    g.gain.value = 0.05;
+    g.connect(c.destination);
+    const oscs = [100, 50, 150].map((freq) => {
+      const o = c.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = freq;
+      o.connect(g);
+      o.start();
+      return o;
+    });
+    return () => {
+      g.gain.setTargetAtTime(0, c.currentTime, 0.02);
+      oscs.forEach((o) => o.stop(c.currentTime + 0.2));
+    };
+  },
+};
+
+/* ---------- API des sons ---------- */
+
+const wantedLoops = {};
+const synthLoops = {};
+
+function startSynthLoop(name) {
+  if (!wantedLoops[name] || synthLoops[name]) return;
+  const c = audioCtx();
+  if (c && SYNTH_LOOPS[name]) synthLoops[name] = SYNTH_LOOPS[name](c);
+}
+
+function startLoop(name) {
+  if (muted) return;
+  wantedLoops[name] = true;
+  const a = audioEls[name];
+  if (a.dataset.missing) {
+    startSynthLoop(name);
+  } else if (a.paused) {
+    a.play().catch((e) => {
+      if (e.name !== 'AbortError') startSynthLoop(name);
+    });
+  }
+}
+
+function stopLoop(name) {
+  wantedLoops[name] = false;
+  const a = audioEls[name];
+  a.pause();
+  a.currentTime = 0;
+  if (synthLoops[name]) {
+    synthLoops[name]();
+    delete synthLoops[name];
+  }
+}
+
+function playSound(name) {
+  if (muted) return;
+  const a = audioEls[name];
+  if (!a.dataset.missing) {
+    a.currentTime = 0;
+    a.play().catch((e) => {
+      if (e.name !== 'AbortError' && SYNTH[name]) SYNTH[name]();
+    });
+  } else if (SYNTH[name]) {
+    SYNTH[name]();
+  }
+}
+
+function setMuted(value) {
+  muted = value;
+  muteFlag.classList.toggle('hidden', !muted);
+  if (muted) {
+    Object.values(audioEls).forEach((a) => a.pause());
+    Object.keys(SYNTH_LOOPS).forEach(stopLoop);
+  } else if (state.running && !state.powerOut) {
+    startLoop('ambiance');
+  }
+}
 
 /* =====================================================
    ÉNERGIE / USAGE
@@ -144,11 +355,13 @@ function renderUsage() {
    PORTES ET LUMIÈRES
    ===================================================== */
 
-function setDoor(side, closed) {
+function setDoor(side, closed, silent = false) {
   if (closed && (state.powerOut || !state.running)) return;
+  if (state.doors[side] === closed) return;
   state.doors[side] = closed;
   doorEl[side].classList.toggle('closed', closed);
   btnDoor[side].classList.toggle('active', closed);
+  if (!silent) playSound('porte');
   renderUsage();
 }
 
@@ -162,6 +375,8 @@ function setLight(side, on) {
   state.lights[side] = on;
   hallEl[side].classList.toggle('lit', on);
   btnLight[side].classList.toggle('active', on);
+  if (on) startLoop('lumiere');
+  else stopLoop('lumiere');
   renderUsage();
 }
 
@@ -228,7 +443,7 @@ function updateMapSelection() {
   });
 }
 
-function showCamera(index, burst = true) {
+function showCamera(index, burst = true, sound = true) {
   state.currentCam = (index + CAMERAS.length) % CAMERAS.length;
   const cam = CAMERAS[state.currentCam];
 
@@ -244,6 +459,7 @@ function showCamera(index, burst = true) {
 
   updateMapSelection();
   if (burst) triggerBurst();
+  if (burst && sound) playSound('camera');
 }
 
 function showCameraById(id) {
@@ -257,9 +473,10 @@ function setCamera(open) {
   state.cameraOpen = open;
   cameraScreen.classList.toggle('enter', open);
   flipBar.classList.toggle('open', open);
+  playSound('moniteur');
   if (open) {
     SIDES.forEach((side) => setLight(side, false));
-    showCamera(state.currentCam);
+    showCamera(state.currentCam, true, false);
     startNoise();
   }
   renderUsage();
@@ -361,7 +578,7 @@ function startNight() {
   state.running = true;
   SIDES.forEach((side) => {
     setLight(side, false);
-    setDoor(side, false);
+    setDoor(side, false, true);
   });
   setCamera(false);
   game.classList.remove('power-out');
@@ -370,6 +587,7 @@ function startNight() {
   renderPower();
   renderUsage();
   overlay.classList.add('hidden');
+  startLoop('ambiance');
 }
 
 function powerFailure() {
@@ -383,6 +601,8 @@ function powerFailure() {
     btnDoor[side].classList.remove('active');
   });
   setCamera(false);
+  stopLoop('ambiance');
+  playSound('panne');
   game.classList.add('power-out');
   renderPower();
   renderUsage();
@@ -391,6 +611,9 @@ function powerFailure() {
 function winNight() {
   state.running = false;
   setCamera(false);
+  stopLoop('ambiance');
+  stopLoop('lumiere');
+  playSound('cloche');
   showOverlay('6 AM', `Nuit ${state.night} terminée`, 'NUIT SUIVANTE', () => {
     state.night += 1;
     startNight();
@@ -399,6 +622,8 @@ function winNight() {
 
 function gameOver() {
   state.running = false;
+  stopLoop('ambiance');
+  playSound('gameover');
   showOverlay('GAME OVER', 'Plus d\u2019énergie…', 'REJOUER', startNight);
 }
 
@@ -442,6 +667,10 @@ function loop(now) {
    ===================================================== */
 
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'm' || e.key === 'M') {
+    setMuted(!muted);
+    return;
+  }
   if (!state.running) return;
   if (e.key === ' ') {
     e.preventDefault();
