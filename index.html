@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Five Nights at Yardix</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="game">
+
+    <!-- ===== BUREAU ===== -->
+    <section id="bureau" class="screen">
+      <div class="bureau-view" id="bureau-view">
+        <div class="bureau-world" id="bureau-world">
+
+          <!-- Porte gauche : donne sur le couloir du cinéma -->
+          <div class="world-side side-left">
+            <div class="doorway" data-side="left">
+              <img class="hall" src="assets/backgrounds/couloir_cinema.png" alt="">
+              <div class="steel-door"></div>
+            </div>
+            <div class="button-panel">
+              <button class="panel-btn btn-door" data-side="left" type="button">PORTE</button>
+              <button class="panel-btn btn-light" data-side="left" type="button">LUMIÈRE</button>
+            </div>
+          </div>
+
+          <div class="world-center">
+            <img src="assets/backgrounds/bureau.png" alt="Bureau du gardien">
+          </div>
+
+          <!-- Porte droite : donne sur le couloir du foyer -->
+          <div class="world-side side-right">
+            <div class="doorway" data-side="right">
+              <img class="hall" src="assets/backgrounds/couloir_foyer.png" alt="">
+              <div class="steel-door"></div>
+            </div>
+            <div class="button-panel">
+              <button class="panel-btn btn-door" data-side="right" type="button">PORTE</button>
+              <button class="panel-btn btn-light" data-side="right" type="button">LUMIÈRE</button>
+            </div>
+          </div>
+
+        </div>
+        <div class="screen-vignette"></div>
+        <div id="blackout"></div>
+      </div>
+    </section>
+
+    <!-- ===== CAMÉRAS ===== -->
+    <section id="camera" class="screen">
+      <div class="cam-feed" id="cam-feed">
+        <img id="cam-image" src="" alt="">
+        <div class="cam-disabled">
+          <div class="cam-disabled-title">AUDIO ONLY</div>
+          <div class="cam-disabled-sub">pas de son</div>
+        </div>
+        <canvas id="noise" width="192" height="108"></canvas>
+        <div class="scanlines"></div>
+        <div class="roll-bar"></div>
+        <div class="cam-vignette"></div>
+      </div>
+      <div class="monitor-frame"></div>
+      <div class="cam-title">
+        <span class="rec-dot"></span>
+        <span id="cam-overlay-label">CAM 1 — Cinéma</span>
+      </div>
+      <div class="map-wrap">
+        <svg id="map" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </section>
+
+    <!-- ===== HUD (visible au bureau et aux caméras) ===== -->
+    <div id="hud">
+      <div id="mute-flag" class="mute-flag hidden">SON COUPÉ (M)</div>
+      <div class="hud-clock">
+        <div id="clock-time">12 AM</div>
+        <div id="clock-night">Night 1</div>
+      </div>
+      <div class="hud-power">
+        <div class="power-line">Power left: <span id="power-value">100</span>%</div>
+        <div class="usage-line">Usage: <span class="usage-bars" id="usage-bars"></span></div>
+      </div>
+    </div>
+
+    <button id="flip-bar" class="flip-bar" type="button" aria-label="Ouvrir ou fermer les caméras">
+      <span class="flip-arrows">&#9660; &#9660; &#9660;</span>
+    </button>
+
+    <!-- ===== ÉCRANS DE TITRE / FIN ===== -->
+    <div id="overlay" class="overlay">
+      <div class="overlay-box">
+        <div id="overlay-title" class="overlay-title">Night 1</div>
+        <div id="overlay-sub" class="overlay-sub">12:00 AM</div>
+        <button id="overlay-btn" class="btn btn-big" type="button">COMMENCER</button>
+      </div>
+    </div>
+
+  </div>
+  <script src="js/game.js"></script>
+</body>
+</html>
