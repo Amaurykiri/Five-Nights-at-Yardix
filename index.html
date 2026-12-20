@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Five Nights at Yardix</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="game">
+
+    <section id="bureau" class="screen active">
+      <div class="bureau-content">
+        <h1 class="game-title">FIVE NIGHTS<br>AT YARDIX</h1>
+        <p class="bureau-subtitle">Collège Yardix — Service de nuit</p>
+        <button id="btn-camera" class="btn btn-big">CAMERA</button>
+        <p class="bureau-hint">Surveillez les salles du collège via les caméras.</p>
+      </div>
+    </section>
+
+    <section id="camera" class="screen">
+      <div class="monitor">
+        <div class="monitor-header">
+          <span id="cam-label">CAM 01</span>
+          <span id="cam-name">Cinéma</span>
+        </div>
+        <div class="monitor-screen">
+          <img id="cam-image" src="" alt="Vue caméra">
+          <div class="scanlines"></div>
+          <div class="cam-overlay">
+            <span id="cam-overlay-label">CAM 01 — Cinéma</span>
+          </div>
+        </div>
+        <div class="monitor-controls">
+          <button id="btn-prev" class="btn">&#9664; PREV</button>
+          <button id="btn-quit" class="btn btn-quit">QUIT</button>
+          <button id="btn-next" class="btn">NEXT &#9654;</button>
+        </div>
+      </div>
+      <div class="cam-grid" id="cam-grid"></div>
+    </section>
+
+  </div>
+  <script src="js/game.js"></script>
+</body>
+</html>
