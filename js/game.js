@@ -113,30 +113,37 @@ const state = {
 
 /* =====================================================
    SONS
-   Les fichiers vont dans assets/sounds/ (voir LISEZ-MOI.md là-bas).
+   Fichiers dans assets/backgrounds/sounds/ (noms réels des mp3).
+   ambiance = synthétique généré par code (pas de fichier).
    Si un fichier manque, un son synthétique le remplace automatiquement.
    ===================================================== */
 
+const SOUND_DIR = 'assets/backgrounds/sounds/';
+
+// file: null => toujours synthétique | synth: secours dans SYNTH si fichier absent
 const SOUND_CFG = {
-  ambiance: { loop: true, volume: 0.4 },  // ventilateur du bureau (boucle)
-  lumiere:  { loop: true, volume: 0.5 },  // bourdonnement tant qu'on maintient le bouton (boucle)
-  porte:    { volume: 0.9 },              // claquement de porte
-  moniteur: { volume: 0.7 },              // ouverture / fermeture des caméras
-  camera:   { volume: 0.5 },              // changement de caméra
-  panne:    { volume: 0.9 },              // panne de courant
-  cloche:   { volume: 0.9 },              // 6 AM
-  gameover: { volume: 0.9 },              // game over
+  ambiance:       { loop: true, volume: 0.4, file: null },                  // ventilateur du bureau (synthétique)
+  lumiere:        { loop: true, volume: 0.5, file: 'lumiere.mp3' },         // bourdonnement (boucle)
+  porteFermer:    { volume: 0.9, file: 'fermeture porte.mp3', synth: 'porte' },
+  porteOuvrir:    { volume: 0.9, file: 'ouverture porte.mp3', synth: 'porte' },
+  moniteurOuvrir: { volume: 0.7, file: 'prendre moniteur.MP3', synth: 'moniteur' },
+  moniteurFermer: { volume: 0.7, file: 'fermer moniteur.MP3', synth: 'moniteur' },
+  camera:         { volume: 0.5, file: 'changement camera.mp3', synth: 'camera' },
+  panne:          { volume: 0.9, file: 'coupure de courant.mp3', synth: 'panne' },
+  cloche:         { volume: 0.9, file: 'sonnerie-6am.mp3', synth: 'cloche' },
+  gameover:       { volume: 0.9, file: 'screamer.MP3', synth: 'gameover' },
 };
 
 let muted = false;
 const audioEls = {};
 Object.entries(SOUND_CFG).forEach(([name, cfg]) => {
+  if (!cfg.file) return;
   const a = new Audio();
   a.preload = 'auto';
   a.loop = !!cfg.loop;
   a.volume = cfg.volume;
   a.addEventListener('error', () => { a.dataset.missing = '1'; });
-  a.src = `assets/sounds/${name}.mp3`;
+  a.src = SOUND_DIR + cfg.file;
   audioEls[name] = a;
 });
 
@@ -277,7 +284,7 @@ function startLoop(name) {
   if (muted) return;
   wantedLoops[name] = true;
   const a = audioEls[name];
-  if (a.dataset.missing) {
+  if (!a || a.dataset.missing) {
     startSynthLoop(name);
   } else if (a.paused) {
     a.play().catch((e) => {
@@ -289,8 +296,10 @@ function startLoop(name) {
 function stopLoop(name) {
   wantedLoops[name] = false;
   const a = audioEls[name];
-  a.pause();
-  a.currentTime = 0;
+  if (a) {
+    a.pause();
+    a.currentTime = 0;
+  }
   if (synthLoops[name]) {
     synthLoops[name]();
     delete synthLoops[name];
@@ -299,14 +308,16 @@ function stopLoop(name) {
 
 function playSound(name) {
   if (muted) return;
+  const cfg = SOUND_CFG[name];
   const a = audioEls[name];
-  if (!a.dataset.missing) {
+  const synth = cfg && cfg.synth ? SYNTH[cfg.synth] : null;
+  if (a && !a.dataset.missing) {
     a.currentTime = 0;
     a.play().catch((e) => {
-      if (e.name !== 'AbortError' && SYNTH[name]) SYNTH[name]();
+      if (e.name !== 'AbortError' && synth) synth();
     });
-  } else if (SYNTH[name]) {
-    SYNTH[name]();
+  } else if (synth) {
+    synth();
   }
 }
 
@@ -361,7 +372,7 @@ function setDoor(side, closed, silent = false) {
   state.doors[side] = closed;
   doorEl[side].classList.toggle('closed', closed);
   btnDoor[side].classList.toggle('active', closed);
-  if (!silent) playSound('porte');
+  if (!silent) playSound(closed ? 'porteFermer' : 'porteOuvrir');
   renderUsage();
 }
 
@@ -473,7 +484,7 @@ function setCamera(open) {
   state.cameraOpen = open;
   cameraScreen.classList.toggle('enter', open);
   flipBar.classList.toggle('open', open);
-  playSound('moniteur');
+  playSound(open ? 'moniteurOuvrir' : 'moniteurFermer');
   if (open) {
     SIDES.forEach((side) => setLight(side, false));
     showCamera(state.currentCam, true, false);
