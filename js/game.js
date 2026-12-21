@@ -613,6 +613,7 @@ function powerFailure() {
   });
   setCamera(false);
   stopLoop('ambiance');
+  stopLoop('lumiere');
   playSound('panne');
   game.classList.add('power-out');
   renderPower();
@@ -662,6 +663,7 @@ function stepGame(dt) {
   const percentPerMs = (usage() + passive) / (SECONDS_PER_PERCENT * 1000);
   state.power = Math.max(0, state.power - percentPerMs * dt);
   renderPower();
+
   if (state.power <= 0) powerFailure();
 }
 
@@ -688,10 +690,17 @@ function hasSave() {
 }
 
 function selectMenuItem(i) {
-  const item = menuItems[(i + menuItems.length) % menuItems.length];
-  if (!item || item.disabled) return;
-  menuIndex = menuItems.indexOf(item);
-  menuItems.forEach((it, idx) => it.classList.toggle('selected', idx === menuIndex));
+  // Tourne dans le menu en sautant les options désactivées
+  const n = menuItems.length;
+  for (let k = 0; k < n; k++) {
+    const idx = ((i % n) + n + k) % n;
+    const item = menuItems[idx];
+    if (item && !item.disabled) {
+      menuIndex = idx;
+      menuItems.forEach((it, j) => it.classList.toggle('selected', j === menuIndex));
+      return;
+    }
+  }
 }
 
 function closeMenu() {
@@ -773,6 +782,7 @@ showCamera(0, false);
 renderPower();
 renderUsage();
 clockNight.textContent = `Night ${state.night}`;
+// Afficher le menu principal (pas l'overlay de nuit)
 refreshMenu();
-showOverlay('Night 1', '12:00 AM', 'COMMENCER', startNight);
+overlay.classList.add('hidden');
 requestAnimationFrame(loop);
