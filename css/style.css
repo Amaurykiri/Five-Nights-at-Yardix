@@ -732,3 +732,123 @@ body {
     right: 28px;
   }
 }
+
+/* ===== MENU PRINCIPAL ===== */
+#menu {
+  z-index: 50;
+  transform: none;
+  background: #000;
+}
+
+#menu.hidden {
+  display: none;
+}
+
+.menu-bg {
+  position: absolute;
+  inset: 0;
+  background: url("../assets/backgrounds/menu.png") center / cover no-repeat;
+}
+
+.menu-scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0 3px,
+    rgba(0, 0, 0, 0.35) 3px 5px
+  );
+}
+
+.menu-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 120% 100% at 30% 40%, transparent 50%, rgba(0, 0, 0, 0.75) 100%);
+}
+
+.menu-content {
+  position: absolute;
+  left: 8%;
+  top: 10%;
+  z-index: 2;
+}
+
+.menu-title {
+  font-family: "Courier New", Courier, monospace;
+  font-size: clamp(2.2rem, 5vw, 4rem);
+  font-weight: normal;
+  color: #f2f2f2;
+  line-height: 1.25;
+  letter-spacing: 0.06em;
+  text-shadow: 0 2px 8px #000;
+}
+
+.menu-nav {
+  margin-top: 8vh;
+  display: flex;
+  flex-direction: column;
+  gap: 2.2vh;
+}
+
+.menu-item {
+  background: none;
+  border: none;
+  color: #d8d8d8;
+  font-family: "Courier New", Courier, monospace;
+  font-size: clamp(1.4rem, 3vw, 2.4rem);
+  text-align: left;
+  cursor: pointer;
+  padding: 0;
+  text-shadow: 0 2px 6px #000;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+}
+
+.menu-cursor {
+  visibility: hidden;
+  color: #fff;
+}
+
+.menu-item.selected {
+  color: #fff;
+}
+
+.menu-item.selected .menu-cursor {
+  visibility: visible;
+}
+
+.menu-item.disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.menu-version {
+  position: absolute;
+  left: 2%;
+  bottom: 2.5%;
+  z-index: 2;
+  color: #cfcfcf;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 1rem;
+  text-shadow: 0 1px 4px #000;
+}
+
+.menu-author {
+  position: absolute;
+  right: 2%;
+  bottom: 2.5%;
+  z-index: 2;
+  color: #e8e8e8;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 1.1rem;
+  text-decoration: none;
+  text-shadow: 0 1px 4px #000;
+}
+
+.menu-author:hover {
+  text-decoration: underline;
+  color: #fff;
+}

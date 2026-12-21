@@ -625,6 +625,7 @@ function winNight() {
   stopLoop('ambiance');
   stopLoop('lumiere');
   playSound('cloche');
+  localStorage.setItem('fnaf-yardix-save', String(state.night + 1));
   showOverlay('6 AM', `Nuit ${state.night} terminée`, 'NUIT SUIVANTE', () => {
     state.night += 1;
     startNight();
@@ -674,10 +675,68 @@ function loop(now) {
 }
 
 /* =====================================================
+   MENU PRINCIPAL
+   ===================================================== */
+
+const menuScreen = $('menu');
+const menuItems = [...document.querySelectorAll('.menu-item')];
+let menuIndex = 0;
+let menuActive = true;
+
+function hasSave() {
+  return localStorage.getItem('fnaf-yardix-save') !== null;
+}
+
+function selectMenuItem(i) {
+  const item = menuItems[(i + menuItems.length) % menuItems.length];
+  if (!item || item.disabled) return;
+  menuIndex = menuItems.indexOf(item);
+  menuItems.forEach((it, idx) => it.classList.toggle('selected', idx === menuIndex));
+}
+
+function closeMenu() {
+  menuActive = false;
+  menuScreen.classList.add('hidden');
+}
+
+function menuChoose(action) {
+  if (action === 'new') {
+    state.night = 1;
+    closeMenu();
+    showOverlay('Night 1', '12:00 AM', 'COMMENCER', startNight);
+  } else if (action === 'continue') {
+    const save = parseInt(localStorage.getItem('fnaf-yardix-save'), 10);
+    if (!save) return;
+    state.night = save;
+    closeMenu();
+    showOverlay(`Night ${state.night}`, '12:00 AM', 'COMMENCER', startNight);
+  }
+}
+
+function refreshMenu() {
+  const cont = menuItems.find((item) => item.dataset.action === 'continue');
+  const saved = hasSave();
+  cont.disabled = !saved;
+  cont.classList.toggle('disabled', !saved);
+  selectMenuItem(0);
+}
+
+menuItems.forEach((item, i) => {
+  item.addEventListener('mouseenter', () => selectMenuItem(i));
+  item.addEventListener('click', () => menuChoose(item.dataset.action));
+});
+
+/* =====================================================
    CLAVIER
    ===================================================== */
 
 document.addEventListener('keydown', (e) => {
+  if (menuActive) {
+    if (e.key === 'ArrowUp') selectMenuItem(menuIndex - 1);
+    if (e.key === 'ArrowDown') selectMenuItem(menuIndex + 1);
+    if (e.key === 'Enter') menuChoose(menuItems[menuIndex].dataset.action);
+    return;
+  }
   if (e.key === 'm' || e.key === 'M') {
     setMuted(!muted);
     return;
@@ -714,5 +773,6 @@ showCamera(0, false);
 renderPower();
 renderUsage();
 clockNight.textContent = `Night ${state.night}`;
+refreshMenu();
 showOverlay('Night 1', '12:00 AM', 'COMMENCER', startNight);
 requestAnimationFrame(loop);
